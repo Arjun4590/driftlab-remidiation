@@ -45,7 +45,7 @@ pip install dist/release/driftlab-0.2.1-py3-none-any.whl
 driftlab serve
 ```
 
-The wheel includes the compiled dashboard and runs without a checkout or Node. The source archive includes development and deployment files. SHA-256 checksums are generated in `dist/release/SHA256SUMS`. The package has **not been published to PyPI**; use a locally built wheel or source checkout. Public publication requires ownership of the distribution name and a configured release publisher. See the [publishing runbook](docs/PUBLISHING.md) and [78-point production review](docs/PRODUCTION_REVIEW.md).
+The wheel includes the compiled dashboard and runs without a checkout or Node. The source archive includes development and deployment files. SHA-256 checksums are generated in `dist/release/SHA256SUMS`. The package has **not been published to PyPI**; use a locally built wheel or source checkout. Public publication requires ownership of the distribution name and a configured release publisher. Start with the [simple PyPI account steps](docs/PYPI_QUICKSTART.md). See the [publishing runbook](docs/PUBLISHING.md) and [78-point production review](docs/PRODUCTION_REVIEW.md).
 
 ## Python API
 

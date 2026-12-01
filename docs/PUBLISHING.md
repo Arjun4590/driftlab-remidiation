@@ -1,6 +1,6 @@
 # Publishing the Python package
 
-This guide prepares a reviewed release. It does not imply the project is already on PyPI. No account passwords or long-lived upload tokens belong in Git or CI secrets for this workflow.
+For the first release, start with [the short PyPI-only checklist](PYPI_QUICKSTART.md); the assistant handles the GitHub steps. This guide prepares a reviewed release. It does not imply the project is already on PyPI. No account passwords or long-lived upload tokens belong in Git or CI secrets for this workflow.
 
 ## One-time owner setup
 
@@ -9,7 +9,7 @@ This guide prepares a reviewed release. It does not imply the project is already
 3. Create GitHub environments named `testpypi` and `pypi`. Restrict publishing to `main`, require a trusted reviewer, and prevent self-review where supported. GitHub applies this protection before giving the publish job its OIDC identity. Do not rely on an environment name alone to enforce approval.
 4. Protect `main` and version tags against unauthorized updates. Require PR review and successful Python (3.11/3.13/3.14), frontend, package, security and container checks. Set repository Actions permissions to read by default. Review dependency/scanner findings before release.
 
-**Publishing preparation, 1 December 2026:** after the owner explicitly approved the access policy, `testpypi` and `pypi` environments were created with main-only deployment, required review by `VIVEKBSUTAR`, self-review allowed, and administrator bypass disabled. Tag `v0.2.1` identifies the verified commit `94558b5a7425bbada56a9f6b21b672d4e1f7d78c`; CI artifact 15462929641 from run 46600685009 was downloaded and validated. PyPI sign-in is awaiting the owner’s new-device email confirmation. No registry upload has occurred. Main/tag protection and registry trusted-publisher configuration remain separate prerequisites.
+**Publishing preparation, 1 December 2026:** after the owner explicitly approved the access policy, `testpypi` and `pypi` environments were created with main-only deployment, required review by `VIVEKBSUTAR`, self-review allowed, and administrator bypass disabled. Tag `v0.2.1` identifies the verified commit `94558b5a7425bbada56a9f6b21b672d4e1f7d78c`; CI artifact 15462929641 from run 46600685009 was downloaded and validated. The owner is completing PyPI sign-in and pending-publisher setup directly; no browser session or password sharing is required for the assistant to handle GitHub. No registry upload has occurred. Main/tag protection and registry trusted-publisher configuration remain separate prerequisites.
 
 ## Build and verify
 

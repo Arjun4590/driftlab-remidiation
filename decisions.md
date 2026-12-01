@@ -117,3 +117,10 @@ The clean-checkout gate found generated `src/driftlab.egg-info` files already tr
 ## Authorized publishing preparation — 1 December 2026
 
 The owner explicitly approved creation of `testpypi` and `pypi` GitHub environments, restricted to main, with VIVEKBSUTAR as required reviewer, self-review allowed and administrator bypass disabled. Both environments and main-only policies were created and checked. Release tag v0.2.1 points to verified commit 94558b5a7425bbada56a9f6b21b672d4e1f7d78c. The exact artifact from successful CI run 46600685009 was downloaded and passed source/wheel/UI/checksum validation. Registry publication has not happened: PyPI is awaiting owner completion of its new-device email confirmation and then trusted-publisher setup. No credential is stored in source, and the reviewed release binaries will not be rebuilt for promotion.
+
+
+## PyPI-only owner handoff
+
+At the owner's request, PyPI account sign-in and pending-publisher creation are performed directly by the owner; the assistant handles GitHub preparation, dispatch, authorized release review and post-upload verification. docs/PYPI_QUICKSTART.md supplies exact registry form values. The protected publication job can be staged behind environment review, but upload approval waits for confirmation that the publisher exists. No password/token is requested in chat. TestPyPI remains a separate optional rehearsal.
+
+The final publication preflight found that GitHub's commits endpoint rejects a tags/-prefixed ref for this annotated tag. The gate now supplies the exact version tag (v0.2.1); the returned commit was verified against 94558b5a7425bbada56a9f6b21b672d4e1f7d78c. Repository/workflow/all-seven-job/commit/hash checks and the protected environment are retained. The reviewed package artifact and release tag are unchanged.
