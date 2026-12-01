@@ -30,7 +30,7 @@ from driftlab.config.settings import Settings
 from driftlab.datasets.loader import (
     TaskSpec,
     builtin_tasks,
-    load_dataset as load_local_dataset,
+    load_local_dataset,
     validate_tasks,
 )
 from driftlab.drift.decision import DriftVerdict

@@ -5,7 +5,7 @@ import json
 import typer
 from driftlab import __version__
 from driftlab.client import DriftLab
-from driftlab.datasets.loader import load_dataset as load_local_dataset
+from driftlab.datasets.loader import load_local_dataset
 from driftlab.drift.decision import DriftVerdict
 from driftlab.reporting import format_drift_table, format_drift_markdown_report
 

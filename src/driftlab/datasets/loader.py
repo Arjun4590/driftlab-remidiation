@@ -56,7 +56,8 @@ def validate_tasks(records: list[dict]) -> list[TaskSpec]:
     return tasks
 
 
-def load_dataset(path: str | Path) -> list[TaskSpec]:
+def load_local_dataset(path: str | Path) -> list[TaskSpec]:
+    """Read validated JSON/JSONL from local disk; never download or execute a dataset."""
     path = Path(path)
     if not path.is_file():
         raise ValueError(f"Dataset does not exist: {path}")
@@ -72,6 +73,11 @@ def load_dataset(path: str | Path) -> list[TaskSpec]:
         return validate_tasks(records)
     except (json.JSONDecodeError, TypeError) as exc:
         raise ValueError(f"Invalid dataset: {exc}") from exc
+
+
+def load_dataset(path: str | Path) -> list[TaskSpec]:
+    """Backward-compatible SDK name for the local JSON/JSONL reader."""
+    return load_local_dataset(path)
 
 
 def builtin_tasks() -> list[TaskSpec]:

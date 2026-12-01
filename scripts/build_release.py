@@ -91,13 +91,16 @@ commit = (
     os.getenv("GITHUB_SHA")
     or subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
 )
+source_status = subprocess.check_output(
+    ["git", "status", "--porcelain", "--untracked-files=all"], cwd=root, text=True
+)
+if source_status:
+    print("Source checkout contains changes:\n" + source_status, flush=True)
 (release / "release-metadata.json").write_text(
     json.dumps(
         {
             "schema": 1,
-            "dirty": bool(
-                subprocess.check_output(["git", "status", "--porcelain"], cwd=root, text=True)
-            ),
+            "dirty": bool(source_status),
             "name": "driftlab",
             "version": version,
             "commit": commit,
