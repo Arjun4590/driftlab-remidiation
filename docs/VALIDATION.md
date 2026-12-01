@@ -70,3 +70,10 @@ Fresh local checks passed: **86 Python tests** (including the cached optional em
 New failure-boundary tests cover concurrent/restarted idempotent admission and conflicting keys, persisted comparison replay, bounded run-list SQL queries, actual rejection log status, incomplete inference responses, redirect-safe health probes, artifact substitution/commit/tag/stale-file/dirty-build rejection, frontend render recovery, request header preservation and cancellation. These are functional/security regression checks, not a peak/soak load test.
 
 The expanded CI configuration adds redacted full-history Gitleaks and critical image vulnerability checks. Their remote execution must be observed for the reviewed commit; configuration alone is not a passing result. The owner still must configure protected environments/main/version tags and PyPI/TestPyPI trust. No registry upload was performed. The full checklist and remaining infrastructure/organizational work are recorded in `PRODUCTION_REVIEW.md`; publishing steps are in `PUBLISHING.md`.
+
+
+## Public PyPI release verification — 1 December 2026
+
+[Publication workflow 46609877798](https://github.com/VIVEKBSUTAR/driftlab/actions/runs/46609877798) succeeded for [driftlab 0.2.1](https://pypi.org/project/driftlab/0.2.1/). The registry wheel and source hashes match the exact approved CI artifacts for tag v0.2.1/source commit 94558b5a7425bbada56a9f6b21b672d4e1f7d78c. No TestPyPI upload was performed.
+
+A new Python 3.14 virtual environment installed the public package and resolved dependencies from PyPI without cache or editable source. pip check and the version CLI passed. The installed SDK executed 320 synthetic generations and saved a high-risk-regression comparison. A temporary real localhost server then verified API/worker readiness, 2 runs/320 observations in SQLite, and bundled dashboard HTML/JavaScript delivery. It was stopped after verification. These checks confirm this public installation path; they do not replace the real-model study or constitute a production load/TLS audit.

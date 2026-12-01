@@ -1,5 +1,7 @@
 # Publish DriftLab: only the PyPI steps you need to do
 
+**Completed:** the owner configured the publisher and DriftLab **0.2.1 is now published** at https://pypi.org/project/driftlab/0.2.1/. The steps below are an account-setup reference; no further setup or manual upload is needed for 0.2.1. Its public installation and bundled dashboard have been tested in an isolated environment.
+
 The GitHub workflow, protected publishing environments, verified CI artifact and release tag are prepared. You do not need to build distributions, run Twine, make an API token, or upload files manually. The publishing workflow will use the exact reviewed CI artifact for `v0.2.1`.
 
 ## Your steps on PyPI

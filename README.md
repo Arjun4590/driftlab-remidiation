@@ -19,7 +19,17 @@ The supported deployment is **one trusted team, one workspace, one host, one ser
 
 ## Getting started
 
-Requirements: Python **3.11–3.14**, Node **22.22.2+, 24.15+, or 26.x** for building the dashboard, and npm. Ollama and downloaded model weights are needed only for real inference.
+Requirements: Python **3.11–3.14**. Install the published package in a virtual environment:
+
+```bash
+python -m pip install driftlab
+driftlab version
+driftlab serve
+```
+
+[DriftLab 0.2.1 is available on PyPI](https://pypi.org/project/driftlab/0.2.1/). The wheel includes the dashboard; Node and a source checkout are not required. Ollama and downloaded model weights are needed only for real inference.
+
+For source development, also install Node **22.22.2+, 24.15+, or 26.x** and npm:
 
 ```bash
 git clone https://github.com/VIVEKBSUTAR/driftlab.git
@@ -45,7 +55,7 @@ pip install dist/release/driftlab-0.2.1-py3-none-any.whl
 driftlab serve
 ```
 
-The wheel includes the compiled dashboard and runs without a checkout or Node. The source archive includes development and deployment files. SHA-256 checksums are generated in `dist/release/SHA256SUMS`. The package has **not been published to PyPI**; use a locally built wheel or source checkout. Public publication requires ownership of the distribution name and a configured release publisher. Start with the [simple PyPI account steps](docs/PYPI_QUICKSTART.md). See the [publishing runbook](docs/PUBLISHING.md) and [78-point production review](docs/PRODUCTION_REVIEW.md).
+The wheel includes the compiled dashboard and runs without a checkout or Node. The source archive includes development and deployment files. SHA-256 checksums are generated in `dist/release/SHA256SUMS`. Version **0.2.1 was published to PyPI on 1 December 2026** through the protected trusted-publisher workflow. Both public distribution hashes match the reviewed CI artifact. See the [publishing runbook](docs/PUBLISHING.md), [account setup reference](docs/PYPI_QUICKSTART.md), and [78-point production review](docs/PRODUCTION_REVIEW.md).
 
 ## Python API
 

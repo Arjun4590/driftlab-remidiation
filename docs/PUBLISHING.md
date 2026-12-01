@@ -1,6 +1,8 @@
 # Publishing the Python package
 
-For the first release, start with [the short PyPI-only checklist](PYPI_QUICKSTART.md); the assistant handles the GitHub steps. This guide prepares a reviewed release. It does not imply the project is already on PyPI. No account passwords or long-lived upload tokens belong in Git or CI secrets for this workflow.
+**Publication complete:** [DriftLab 0.2.1](https://pypi.org/project/driftlab/0.2.1/) was published on 1 December 2026 by [workflow run 46609877798](https://github.com/VIVEKBSUTAR/driftlab/actions/runs/46609877798). The public wheel and source hashes match the approved CI artifact. A clean public-index install passed dependency, SDK, CLI, API and bundled-dashboard checks.
+
+The PyPI trusted publisher is configured for this project. The [short PyPI-only checklist](PYPI_QUICKSTART.md) records the initial owner setup; it does not need to be repeated for this release. This guide describes future reviewed releases. No account passwords or long-lived upload tokens belong in Git or CI secrets for this workflow.
 
 ## One-time owner setup
 
@@ -9,7 +11,7 @@ For the first release, start with [the short PyPI-only checklist](PYPI_QUICKSTAR
 3. Create GitHub environments named `testpypi` and `pypi`. Restrict publishing to `main`, require a trusted reviewer, and prevent self-review where supported. GitHub applies this protection before giving the publish job its OIDC identity. Do not rely on an environment name alone to enforce approval.
 4. Protect `main` and version tags against unauthorized updates. Require PR review and successful Python (3.11/3.13/3.14), frontend, package, security and container checks. Set repository Actions permissions to read by default. Review dependency/scanner findings before release.
 
-**Publishing preparation, 1 December 2026:** after the owner explicitly approved the access policy, `testpypi` and `pypi` environments were created with main-only deployment, required review by `VIVEKBSUTAR`, self-review allowed, and administrator bypass disabled. Tag `v0.2.1` identifies the verified commit `94558b5a7425bbada56a9f6b21b672d4e1f7d78c`; CI artifact 15462929641 from run 46600685009 was downloaded and validated. The owner is completing PyPI sign-in and pending-publisher setup directly; no browser session or password sharing is required for the assistant to handle GitHub. No registry upload has occurred. Main/tag protection and registry trusted-publisher configuration remain separate prerequisites.
+**Publishing preparation, 1 December 2026:** after the owner explicitly approved the access policy, `testpypi` and `pypi` environments were created with main-only deployment, required review by `VIVEKBSUTAR`, self-review allowed, and administrator bypass disabled. Tag `v0.2.1` identifies the verified commit `94558b5a7425bbada56a9f6b21b672d4e1f7d78c`; CI artifact 15462929641 from run 46600685009 was downloaded and validated. The owner completed PyPI sign-in and publisher setup directly, without sharing credentials in chat. The subsequent workflow above completed publication. Main/tag protection remains a separate repository-hardening task; the verified tag/commit/artifact gates were enforced for this upload.
 
 ## Build and verify
 
@@ -39,7 +41,7 @@ The CI package job builds once from a clean checkout and uploads `driftlab-relea
 5. Inspect the TestPyPI page and perform an install in an isolated environment. Download the exact TestPyPI wheel using `pip download --index-url https://test.pypi.org/simple/ --no-deps driftlab==0.2.1`, compare its hash with the approved checksum, install the separately locked core dependencies from PyPI, then install the wheel with `--no-deps`. Avoid mixing dependency indexes with `--extra-index-url`.
 6. Once the test installation and environment prerequisites are reviewed, dispatch again with the **same CI run ID/tag** and **pypi** target. Approve the protected environment and verify the public artifacts/attestation after upload.
 
-The actual TestPyPI/PyPI upload was **not exercised** during this review. The workflow validates inputs and promotes verified artifacts, but the final identity exchange and registry upload require the owner configuration above. Do not interpret passing package tests as a completed registry publication.
+The production PyPI identity exchange and upload succeeded for 0.2.1. TestPyPI was not used for this first publication and remains a separate optional rehearsal. Future versions must still pass the full workflow and post-upload verification. Existing version files must not be replaced or relabeled.
 
 ## Failures and rollback
 
