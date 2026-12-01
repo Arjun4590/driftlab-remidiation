@@ -1,10 +1,10 @@
 [build-system]
-requires = ["setuptools>=77"]
+requires = ["setuptools==84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "driftlab"
-version = "0.2.0"
+version = "0.2.1"
 description = "Reproducible, risk-aware statistical evaluation of LLM behavioral drift."
 readme = "README.md"
 requires-python = ">=3.11,<3.15"
@@ -21,7 +21,7 @@ driftlab = "driftlab.cli.main:app"
 
 [project.optional-dependencies]
 embeddings = ["sentence-transformers>=2.2,<7"]
-dev = ["pytest>=7,<10", "httpx>=0.24,<1", "setuptools>=77", "ruff>=0.9,<1", "pip-audit>=2.9,<3", "pip>=25.3,<27"]
+dev = ["pytest>=7,<10", "httpx>=0.24,<1", "setuptools>=77", "ruff>=0.9,<1", "pip-audit>=2.9,<3", "pip>=25.3,<27", "twine>=6.2,<7", "bandit>=1.8,<2", "build>=1.3,<2"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

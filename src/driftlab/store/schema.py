@@ -4,7 +4,7 @@ from sqlalchemy import text, inspect
 from filelock import FileLock
 from driftlab.store.models import Base
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 
 def upgrade_schema(engine, workspace):
@@ -48,6 +48,19 @@ def upgrade_schema(engine, workspace):
                         connection.execute(
                             text(f"ALTER TABLE observations ADD COLUMN {name} {sql_type}")
                         )
+            if version < 3:
+                for table in ("run_jobs", "comparisons"):
+                    columns = {c["name"] for c in inspect(connection).get_columns(table)}
+                    for name in ("idempotency_key", "request_digest"):
+                        if name not in columns:
+                            connection.execute(
+                                text(f"ALTER TABLE {table} ADD COLUMN {name} VARCHAR")
+                            )
+                    connection.execute(
+                        text(
+                            f"CREATE UNIQUE INDEX IF NOT EXISTS uq_{table}_idempotency ON {table} (idempotency_key)"
+                        )
+                    )
             if version < SCHEMA_VERSION:
                 connection.execute(
                     text("INSERT OR REPLACE INTO schema_version (id,version) VALUES (1,:version)"),

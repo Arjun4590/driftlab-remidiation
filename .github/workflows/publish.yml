@@ -1,42 +1,99 @@
 name: Publish reviewed Python package
 on:
   workflow_dispatch:
+    inputs:
+      ci_run_id:
+        description: Successful push-to-main Verify DriftLab run ID (artifact must still exist)
+        required: true
+        type: string
+      release_tag:
+        description: Existing version tag on that exact commit, for example v0.2.1
+        required: true
+        type: string
+      target:
+        description: Configured trusted publisher destination
+        required: true
+        type: choice
+        default: testpypi
+        options: [testpypi, pypi]
 permissions:
   contents: read
+  actions: read
+concurrency:
+  group: publish-${{ inputs.target }}-${{ inputs.release_tag }}
+  cancel-in-progress: false
 jobs:
-  build:
+  approve-artifact:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    outputs:
+      commit: ${{ steps.gate.outputs.commit }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.13'
-      - uses: actions/setup-node@v4
+      - name: Verify complete CI result and immutable tag
+        id: gate
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          CI_RUN_ID: ${{ inputs.ci_run_id }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
         with:
-          node-version: '22'
-      - run: python -m pip install uv==0.13.8
-      - run: uv sync --locked --extra dev
-      - run: uv run --frozen --extra dev pytest tests/ -m 'not embeddings' -q
-      - run: npm ci --prefix frontend && npm test --prefix frontend
-      - run: uv run --frozen --extra dev python scripts/build_release.py
-      - run: uv run --frozen --extra dev python scripts/verify_release.py
-      - uses: actions/upload-artifact@v4
+          script: |
+            const id=process.env.CI_RUN_ID, tag=process.env.RELEASE_TAG;
+            if (!/^[1-9][0-9]{0,15}$/.test(id) || !/^v[0-9]+\.[0-9]+\.[0-9]+$/.test(tag)) throw new Error('Invalid run ID or version tag');
+            const args={owner:context.repo.owner,repo:context.repo.repo};
+            const {data:run}=await github.rest.actions.getWorkflowRun({...args,run_id:Number(id)});
+            const {data:workflow}=await github.rest.actions.getWorkflow({...args,workflow_id:'ci.yml'});
+            if (run.workflow_id!==workflow.id || run.event!=='push' || run.head_branch!=='main' || run.status!=='completed' || run.conclusion!=='success' || run.head_repository.full_name!==`${args.owner}/${args.repo}`) throw new Error('A successful trusted push-to-main verification run is required');
+            const jobs=await github.paginate(github.rest.actions.listJobsForWorkflowRun,{...args,run_id:Number(id),filter:'latest'});
+            for (const name of ['python (3.11)','python (3.13)','python (3.14)','frontend','package','container','security']) {
+              if (!jobs.some(j=>j.name===name && j.conclusion==='success')) throw new Error(`Missing successful ${name} gate`);
+            }
+            const {data:tagCommit}=await github.rest.repos.getCommit({...args,ref:`tags/${tag}`});
+            if (tagCommit.sha!==run.head_sha) throw new Error('Tag must identify the exact reviewed CI commit');
+            core.setOutput('commit',run.head_sha);
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: distributions
-          path: |
-            dist/*.whl
-            dist/*.tar.gz
+          name: driftlab-release-${{ steps.gate.outputs.commit }}
+          run-id: ${{ inputs.ci_run_id }}
+          github-token: ${{ github.token }}
+          path: dist/release
+      - name: Validate approved artifact without rebuilding
+        env:
+          EXPECTED_SHA: ${{ steps.gate.outputs.commit }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          python scripts/check_release.py --expected-sha "$EXPECTED_SHA" --release-tag "$RELEASE_TAG"
+          mkdir -p dist/publish
+          cp dist/release/*.whl dist/release/*.tar.gz dist/publish/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: approved-distributions
+          path: dist/publish/*
+          if-no-files-found: error
   publish:
-    needs: build
+    needs: approve-artifact
     runs-on: ubuntu-latest
     environment:
-      name: pypi
-      url: https://pypi.org/project/driftlab/
+      name: ${{ inputs.target }}
     permissions:
       id-token: write
+      actions: read
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: distributions
+          name: approved-distributions
           path: dist
-      - uses: pypa/gh-action-pypi-publish@release/v1
+      - name: Publish to TestPyPI
+        if: inputs.target == 'testpypi'
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          attestations: true
+      - name: Publish to PyPI
+        if: inputs.target == 'pypi'
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
+        with:
+          attestations: true

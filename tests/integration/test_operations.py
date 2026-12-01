@@ -379,3 +379,93 @@ def test_settings_never_print_secret_values(tmp_path):
     assert secret not in str(error.value)
     with pytest.raises(ValueError, match="256"):
         Settings(api_key="x" * 257)
+
+
+def test_idempotent_submission_replay_conflict_and_restart(tmp_path):
+    app = server(tmp_path)
+    headers = {"Authorization": "Bearer " + app.state.settings.api_key.get_secret_value()}
+    body = {"tasks": task_records(2), "repeats": 2}
+    with TestClient(app, base_url="https://testserver", client=("127.0.0.1", 1000)) as client:
+        assert client.post("/api/runs", json=body, headers=headers).status_code == 422
+        headers["Idempotency-Key"] = "unique-submission-12345"
+        first = client.post("/api/runs", json=body, headers=headers)
+        assert first.status_code == 202
+        replay = client.post("/api/runs", json=body, headers=headers)
+        assert first.json() == replay.json()
+        assert (
+            client.post("/api/runs", json={**body, "seed": 111}, headers=headers).status_code == 409
+        )
+        assert len(app.state.lab.list_runs()) == 1
+    restarted = server(tmp_path)
+    with TestClient(restarted, base_url="https://testserver", client=("127.0.0.1", 1000)) as client:
+        assert client.post("/api/runs", json=body, headers=headers).json() == first.json()
+        assert len(restarted.state.lab.list_runs()) == 1
+
+
+def test_concurrent_duplicate_submissions_create_one_job(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    lab = DriftLab(tmp_path)
+    queue = JobQueue(lab, max_pending=1)
+
+    def submit(_):
+        return queue.enqueue(
+            tasks=task_records(2), repeats=2, idempotency_key="one-logical-job-12345"
+        )
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        ids = list(pool.map(submit, range(8)))
+    assert len(set(ids)) == len(lab.list_runs()) == 1
+    lab.close()
+
+
+def test_comparison_idempotency_is_persisted(api):
+    client, app = api
+    b = app.state.lab.run(tasks=task_records(10), repeats=3)
+    c = app.state.lab.run(tasks=task_records(10), repeats=3, run_type="candidate")
+    body = {
+        "baseline_run_id": b.run_id,
+        "candidate_run_id": c.run_id,
+        "n_resamples": 100,
+        "n_permutations": 100,
+    }
+    headers = {"Idempotency-Key": "comparison-submit-12345"}
+    first = client.post("/api/compare", json=body, headers=headers)
+    assert first.status_code == 200
+    assert client.post("/api/compare", json=body, headers=headers).json() == first.json()
+    assert (
+        client.post("/api/compare", json={**body, "seed": 112}, headers=headers).status_code == 409
+    )
+    assert len(app.state.lab.list_comparisons()) == 1
+
+
+def test_run_list_query_count_does_not_grow_per_run(tmp_path):
+    from sqlalchemy import event
+
+    lab = DriftLab(tmp_path)
+    for seed in range(4):
+        lab.run(tasks=task_records(2), repeats=2, seed=seed)
+    statements = []
+
+    def collect(_conn, _cursor, statement, _parameters, _context, _many):
+        if statement.lstrip().upper().startswith("SELECT"):
+            statements.append(statement)
+
+    event.listen(lab.engine, "before_cursor_execute", collect)
+    try:
+        runs = lab.list_runs()
+        assert len(runs) == 4 and all(r["observations_count"] == 4 for r in runs)
+        assert len(statements) <= 4
+    finally:
+        event.remove(lab.engine, "before_cursor_execute", collect)
+        lab.close()
+
+
+def test_rejected_requests_are_logged_with_actual_status(api, caplog):
+    import logging
+
+    client, _ = api
+    with caplog.at_level(logging.INFO, logger="driftlab.http"):
+        assert client.get("/api/runs", headers={"Host": "attacker.example"}).status_code == 400
+    records = [r for r in caplog.records if r.name == "driftlab.http"]
+    assert len(records) == 1 and records[0].status == 400

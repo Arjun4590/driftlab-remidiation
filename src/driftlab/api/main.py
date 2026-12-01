@@ -9,8 +9,9 @@ from pathlib import Path
 import threading
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Query, Request, Response
+from fastapi import FastAPI, HTTPException, Query, Request, Response, Header
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, RedirectResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -20,12 +21,18 @@ from driftlab.store import get_db, Run
 from filelock import Timeout
 
 from driftlab import __version__
+from driftlab.idempotency import validate_key, IdempotencyConflict
 from driftlab.api.responses import RunSummary, RunDetailResponse, ComparisonResponse
 from driftlab.api.security import COOKIE, SecurityMiddleware, authenticated, issue_session
 from driftlab.client import DriftLab
 from driftlab.config.schemas import GenerationConfig
 from driftlab.config.settings import Settings
-from driftlab.datasets.loader import TaskSpec, builtin_tasks, load_dataset, validate_tasks
+from driftlab.datasets.loader import (
+    TaskSpec,
+    builtin_tasks,
+    load_dataset as load_local_dataset,
+    validate_tasks,
+)
 from driftlab.drift.decision import DriftVerdict
 from driftlab.jobs import JobQueue, QueueFull
 from driftlab.metrics.functions import METRIC_REGISTRY
@@ -104,13 +111,14 @@ def create_app(settings: Settings | None = None):
         description="Single-workspace behavioral drift evaluation. Server deployments require Bearer authentication or a workspace session.",
     )
     app.state.settings = settings
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
     app.add_middleware(SecurityMiddleware, settings=settings)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.allowed_origins,
         allow_credentials=True,
         allow_methods=["GET", "POST", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type"],
+        allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
     )
 
     @app.exception_handler(Exception)
@@ -141,6 +149,8 @@ def create_app(settings: Settings | None = None):
             return HTTPException(404, str(exc))
         if isinstance(exc, QueueFull):
             return HTTPException(429, str(exc), headers={"Retry-After": "30"})
+        if isinstance(exc, IdempotencyConflict):
+            return HTTPException(409, str(exc))
         if isinstance(exc, ValueError):
             return HTTPException(422, str(exc))
         if isinstance(exc, Timeout):
@@ -214,7 +224,7 @@ def create_app(settings: Settings | None = None):
                     raise ValueError("Dataset exceeds the configured size limit")
                 source_path = path.with_suffix(".source.json")
                 source = json.loads(source_path.read_text()) if source_path.exists() else {}
-                records = [t.model_dump() for t in load_dataset(path)]
+                records = [t.model_dump() for t in load_local_dataset(path)]
                 datasets.append(
                     {
                         "id": path.stem,
@@ -251,7 +261,11 @@ def create_app(settings: Settings | None = None):
     @app.get("/models")
     def models():
         try:
-            response = requests.get(settings.ollama_url + "/api/tags", timeout=3)
+            response = requests.get(
+                settings.ollama_url + "/api/tags", timeout=(2, 3), allow_redirects=False
+            )
+            if 300 <= response.status_code < 400:
+                raise ValueError("Inference redirects are not allowed")
             response.raise_for_status()
             allowed = (
                 "family",
@@ -300,8 +314,21 @@ def create_app(settings: Settings | None = None):
         except Exception as exc:
             raise translate(exc) from exc
 
+    def operation_key(value):
+        if settings.mode == "server" and not value:
+            raise HTTPException(
+                422, "Idempotency-Key is required for run and comparison submissions in server mode"
+            )
+        try:
+            return validate_key(value)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
     @app.post("/runs", status_code=202)
-    def trigger(payload: RunRequest):
+    def trigger(
+        payload: RunRequest, idempotency_key: str | None = Header(default=None, max_length=128)
+    ):
+        idempotency_key = operation_key(idempotency_key)
         options = payload.model_dump(exclude={"background"})
         tasks = payload.tasks or builtin_tasks()
         if (
@@ -316,7 +343,7 @@ def create_app(settings: Settings | None = None):
         ):
             raise HTTPException(422, "Evaluation exceeds the token or inference-time budget")
         try:
-            run_id = app.state.queue.enqueue(**options)
+            run_id = app.state.queue.enqueue(**options, idempotency_key=idempotency_key)
             return {"status": "pending", "run_id": run_id}
         except Exception as exc:
             raise translate(exc) from exc
@@ -352,11 +379,14 @@ def create_app(settings: Settings | None = None):
             raise translate(exc) from exc
 
     @app.post("/compare", response_model=ComparisonResponse)
-    def compare(payload: CompareRequest):
+    def compare(
+        payload: CompareRequest, idempotency_key: str | None = Header(default=None, max_length=128)
+    ):
+        idempotency_key = operation_key(idempotency_key)
         if not comparison_lock.acquire(blocking=False):
             raise HTTPException(429, "Another comparison is running", headers={"Retry-After": "10"})
         try:
-            result = lab().compare(**payload.model_dump())
+            result = lab().compare(**payload.model_dump(), idempotency_key=idempotency_key)
             return {
                 **result,
                 "baseline": public_record(result["baseline"]),

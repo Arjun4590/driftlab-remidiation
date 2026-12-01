@@ -39,7 +39,7 @@ export function App() {
     }>({ available: false, models: [] });
     const [online, setOnline] = useState<boolean | null>(null), [error, setError] = useState(''), [loading, setLoading] = useState(true), [selected, setSelected] = useState<Comparison | null>(null), [detail, setDetail] = useState<Detail | null>(null), [demoBusy, setDemoBusy] = useState(false);
     const refresh = useCallback(async () => { try {
-        const [r, c, cat, m, summary] = await Promise.all([request<Run[]>('/runs'), request<Comparison[]>('/comparisons'), request<Catalog>('/catalog'), request<typeof models>('/models'),request<WorkspaceSummary>('/workspace')]);
+        const [r, c, cat, m, summary] = await Promise.all([request<Run[]>('/runs'), request<Comparison[]>('/comparisons'), request<Catalog>('/catalog'), request<typeof models>('/models').catch(() => ({available:false,models:[]})),request<WorkspaceSummary>('/workspace')]);
         setSummary(summary);
         setRuns(r);
         setComparisons(c);

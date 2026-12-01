@@ -2,6 +2,7 @@
 
 import json
 import logging
+from driftlab import __version__
 from datetime import datetime, timezone
 
 
@@ -10,6 +11,8 @@ class JsonFormatter(logging.Formatter):
         item = {
             "time": datetime.now(timezone.utc).isoformat(),
             "level": record.levelname,
+            "service": "driftlab",
+            "version": __version__,
             "logger": record.name,
             "message": record.getMessage(),
         }

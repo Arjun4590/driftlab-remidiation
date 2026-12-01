@@ -4,10 +4,14 @@ export class ApiError extends Error {
   constructor(message:string, public status:number, public requestId?:string) { super(message); }
 }
 export async function request<T>(path:string, options:RequestInit={}):Promise<T> {
+  const headers=new Headers(options.headers);
+  if(!headers.has('Content-Type')) headers.set('Content-Type','application/json');
+  if((options.method||'GET').toUpperCase()==='POST' && ['/runs','/compare'].includes(path) && !headers.has('Idempotency-Key')) headers.set('Idempotency-Key',crypto.randomUUID());
   let response:Response;
   try {
-    response=await fetch(`${API_BASE}${path}`,{...options,credentials:'same-origin',headers:{'Content-Type':'application/json',...options.headers},signal:options.signal||AbortSignal.timeout(180000)});
+    response=await fetch(`${API_BASE}${path}`,{...options,credentials:'same-origin',headers,signal:options.signal||AbortSignal.timeout(180000)});
   } catch(error) {
+    if(options.signal?.aborted) throw new DOMException('Cancelled','AbortError');
     if(error instanceof DOMException && (error.name==='TimeoutError'||error.name==='AbortError')) throw new ApiError('The request timed out. Check the run status before submitting again.',0);
     throw new ApiError('Cannot reach DriftLab. Check that the service is running and your connection is available.',0);
   }

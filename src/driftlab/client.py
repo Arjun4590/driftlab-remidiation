@@ -11,6 +11,7 @@ from filelock import FileLock, Timeout
 from sqlalchemy import func
 from sqlalchemy.orm import selectinload, object_session
 from driftlab import __version__
+from driftlab.idempotency import validate_key, request_digest, IdempotencyConflict
 from driftlab.store.schema import upgrade_schema
 from driftlab.store.artifacts import atomic_json, write_error
 from driftlab.runner.control import RunCancelled, WorkerStopping
@@ -97,6 +98,8 @@ class DriftLab:
         output=None,
         adapter=None,
         enqueue=False,
+        idempotency_key=None,
+        request_fingerprint=None,
     ):
         if not isinstance(seed, int) or isinstance(seed, bool) or seed < 0 or seed > 2**63 - 1:
             raise ValueError("Seed must be a nonnegative integer below 2**63")
@@ -148,7 +151,7 @@ class DriftLab:
             raise ValueError("Adapters must provide a nonempty model identifier and digest")
         if builtin_mock:
             desc = {**desc, "identifier": f"mock-{mock_profile}", "profile": mock_profile}
-        run_id = "run_" + uuid.uuid4().hex[:12]
+        run_id = "run_" + uuid.uuid4().hex
         jsonl_path = str(
             Path(output).resolve()
             if output
@@ -215,6 +218,8 @@ class DriftLab:
                 session.add(
                     RunJob(
                         run_id=run_id,
+                        idempotency_key=idempotency_key,
+                        request_digest=request_fingerprint,
                         payload={
                             "manifest": manifest,
                             "model": model,
@@ -293,15 +298,25 @@ class DriftLab:
 
     def list_runs(self, limit=100, offset=0):
         with get_db(self.sessions) as session:
-            return [
-                self._run_record(r)
-                for r in session.query(Run)
+            records = (
+                session.query(Run)
                 .options(selectinload(Run.model_snapshot), selectinload(Run.dataset_version))
                 .order_by(Run.created_at.desc(), Run.id.desc())
                 .offset(offset)
                 .limit(limit)
                 .all()
-            ]
+            )
+            counts = (
+                dict(
+                    session.query(Observation.run_id, func.count(Observation.id))
+                    .filter(Observation.run_id.in_([r.id for r in records]))
+                    .group_by(Observation.run_id)
+                    .all()
+                )
+                if records
+                else {}
+            )
+            return [self._run_record(r, observation_count=counts.get(r.id, 0)) for r in records]
 
     @staticmethod
     @lru_cache(maxsize=512)
@@ -312,7 +327,7 @@ class DriftLab:
             for key in ("generation", "seed", "metrics", "model", "synthetic", "repeats")
         } | {"task_count": len(manifest.get("tasks", []))}
 
-    def _run_record(self, r):
+    def _run_record(self, r, observation_count=None):
         path = self.artifact_path(r.jsonl_path) if r.jsonl_path else None
         manifest_path = path.with_suffix(".manifest.json") if path else None
         manifest = (
@@ -323,6 +338,8 @@ class DriftLab:
         if r.status in ("pending", "running") and path and path.exists():
             with path.open("rb") as stream:
                 progress = sum(1 for line in stream if line.endswith(b"\n"))
+        elif observation_count is not None:
+            progress = observation_count
         else:
             progress = (
                 object_session(r).query(func.count(Observation.id)).filter_by(run_id=r.id).scalar()
@@ -411,6 +428,7 @@ class DriftLab:
         noise_floor=None,
         n_resamples=2000,
         n_permutations=2000,
+        idempotency_key=None,
     ):
         """Compare matched datasets; Holm-adjust all category/metric/risk hypotheses."""
         if baseline_run_id == candidate_run_id:
@@ -419,8 +437,29 @@ class DriftLab:
             raise ValueError("Noise floor must be finite and nonnegative.")
         if not 100 <= n_resamples <= 50000 or not 100 <= n_permutations <= 50000:
             raise ValueError("Resampling counts must be between 100 and 50000.")
+        validate_key(idempotency_key)
+        fingerprint = request_digest(
+            dict(
+                baseline_run_id=baseline_run_id,
+                candidate_run_id=candidate_run_id,
+                seed=seed,
+                noise_floor=noise_floor,
+                n_resamples=n_resamples,
+                n_permutations=n_permutations,
+            )
+        )
         rng = np.random.default_rng(seed)
         with get_db(self.sessions) as session:
+            if idempotency_key:
+                existing = (
+                    session.query(Comparison).filter_by(idempotency_key=idempotency_key).first()
+                )
+                if existing:
+                    if existing.request_digest != fingerprint:
+                        raise IdempotencyConflict(
+                            "Idempotency-Key was already used for different comparison options"
+                        )
+                    return existing.result
             baseline, candidate = (
                 session.get(Run, baseline_run_id),
                 session.get(Run, candidate_run_id),
@@ -568,7 +607,7 @@ class DriftLab:
                 else "within_policy"
             )
             result = dict(
-                id="cmp_" + uuid.uuid4().hex[:12],
+                id="cmp_" + uuid.uuid4().hex,
                 baseline_run_id=baseline_run_id,
                 candidate_run_id=candidate_run_id,
                 created_at=datetime.now(timezone.utc).isoformat(),
@@ -589,6 +628,8 @@ class DriftLab:
             session.add(
                 Comparison(
                     id=result["id"],
+                    idempotency_key=idempotency_key,
+                    request_digest=fingerprint,
                     baseline_run_id=baseline_run_id,
                     candidate_run_id=candidate_run_id,
                     result=result,

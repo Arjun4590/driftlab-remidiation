@@ -14,6 +14,10 @@ COPY --from=frontend /build/frontend/dist ./src/driftlab/api/static
 RUN python -m pip wheel --no-deps --wheel-dir /wheels .
 
 FROM python:3.13-slim AS runtime
+ARG VCS_REF=unknown
+LABEL org.opencontainers.image.source="https://github.com/VIVEKBSUTAR/driftlab" \
+      org.opencontainers.image.revision=$VCS_REF \
+      org.opencontainers.image.version="0.2.1"
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     DRIFTLAB_WORKSPACE=/var/lib/driftlab DRIFTLAB_MODE=server \
     DRIFTLAB_COOKIE_SECURE=true HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1

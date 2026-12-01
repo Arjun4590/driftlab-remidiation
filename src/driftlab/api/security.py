@@ -76,6 +76,7 @@ class SecurityMiddleware:
             (b"x-content-type-options", b"nosniff"),
             (b"x-frame-options", b"DENY"),
             (b"referrer-policy", b"no-referrer"),
+            (b"x-robots-tag", b"noindex, nofollow"),
             (b"cache-control", b"no-store"),
             (
                 b"content-security-policy",
@@ -84,6 +85,22 @@ class SecurityMiddleware:
         ]
         if settings.mode == "server":
             headers.append((b"strict-transport-security", b"max-age=31536000"))
+
+        logged = False
+
+        def log_completed(response_status):
+            nonlocal logged
+            logged = True
+            logging.getLogger("driftlab.http").info(
+                "request_completed",
+                extra={
+                    "request_id": request_id,
+                    "method": request.method,
+                    "path": request.url.path,
+                    "status": response_status,
+                    "duration_ms": round((time.monotonic() - begin) * 1000, 2),
+                },
+            )
 
         async def respond(status, detail, extra=None):
             body = json.dumps({"detail": detail, "request_id": request_id}).encode()
@@ -95,6 +112,7 @@ class SecurityMiddleware:
                 }
             )
             await send({"type": "http.response.body", "body": body})
+            log_completed(status)
 
         host = urlparse("//" + request.headers.get("host", "")).hostname or ""
         if host not in [h.strip("[]") for h in settings.allowed_hosts]:
@@ -171,13 +189,5 @@ class SecurityMiddleware:
             if not started:
                 await respond(413, "Request body exceeds configured limit")
         finally:
-            logging.getLogger("driftlab.http").info(
-                "request_completed",
-                extra={
-                    "request_id": request_id,
-                    "method": request.method,
-                    "path": path,
-                    "status": status,
-                    "duration_ms": round((time.monotonic() - begin) * 1000, 2),
-                },
-            )
+            if not logged:
+                log_completed(status)

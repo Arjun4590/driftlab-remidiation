@@ -65,3 +65,16 @@ def test_ollama_adapter(mock_get, mock_post):
     assert res["prompt_tokens"] == 10
     assert res["completion_tokens"] == 5
     assert res["latency_ms"] >= 0.0
+
+
+def test_ollama_rejects_incomplete_response():
+    import pytest
+
+    with patch("driftlab.adapters.ollama.requests.post") as post:
+        post.return_value.status_code = 200
+        post.return_value.content = b"{}"
+        post.return_value.json.return_value = {"response": "partial", "done": False}
+        with pytest.raises(ValueError, match="incomplete"):
+            OllamaAdapter("model").generate("prompt", "", GenerationConfig())
+        assert post.call_args.kwargs["timeout"] == (5.0, 60)
+        assert post.call_args.kwargs["allow_redirects"] is False

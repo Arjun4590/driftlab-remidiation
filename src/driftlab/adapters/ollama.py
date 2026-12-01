@@ -39,7 +39,7 @@ class OllamaAdapter(ModelAdapter):
         response = requests.post(
             f"{self.base_url}/api/generate",
             json=payload,
-            timeout=config.timeout_seconds,
+            timeout=(min(5.0, config.timeout_seconds), config.timeout_seconds),
             allow_redirects=False,
         )
         if 300 <= response.status_code < 400:
@@ -48,6 +48,12 @@ class OllamaAdapter(ModelAdapter):
         if len(response.content) > 4 * 1024 * 1024:
             raise ValueError("Inference response exceeded 4 MiB")
         data = response.json()
+        if (
+            not isinstance(data, dict)
+            or not isinstance(data.get("response"), str)
+            or data.get("done") is not True
+        ):
+            raise ValueError("Inference response is malformed or incomplete")
         if data.get("error"):
             raise RuntimeError("The inference backend reported a generation error")
 
@@ -65,7 +71,7 @@ class OllamaAdapter(ModelAdapter):
         """
         Fetches the model information from the Ollama API.
         """
-        response = requests.get(f"{self.base_url}/api/tags", timeout=10, allow_redirects=False)
+        response = requests.get(f"{self.base_url}/api/tags", timeout=(3, 10), allow_redirects=False)
         if 300 <= response.status_code < 400:
             raise RuntimeError("Inference redirects are not allowed")
         response.raise_for_status()
@@ -84,7 +90,7 @@ class OllamaAdapter(ModelAdapter):
         self.model_name = model_info["name"]
         details = model_info.get("details", {})
         version_response = requests.get(
-            f"{self.base_url}/api/version", timeout=10, allow_redirects=False
+            f"{self.base_url}/api/version", timeout=(3, 10), allow_redirects=False
         )
         if 300 <= version_response.status_code < 400:
             raise RuntimeError("Inference redirects are not allowed")

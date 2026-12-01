@@ -23,3 +23,5 @@ Update `decisions.md` alongside changes to architecture, API/backend/frontend be
 Do not commit virtual environments, dependencies, build outputs, database files, credentials, model weights or raw run artifacts. Dataset provenance, license requirements, statistical assumptions and uncertainty must remain explicit. Add meaningful failure/recovery tests when changing job execution or storage.
 
 Contributions are licensed under the repository's MIT license. Report vulnerabilities privately as described in `SECURITY.md`.
+
+The release builder writes to `dist/release/` and refuses stale files; archive a previous generated directory before rebuilding. Run `python scripts/check_release.py` and the installed-wheel check. CI also runs Bandit, redacted Git-history secret scanning and critical container-image checks. See `docs/PUBLISHING.md` for promotion of the exact CI artifact.

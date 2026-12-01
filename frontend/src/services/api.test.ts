@@ -10,3 +10,19 @@ describe('real API transport',()=>{
  it('waits for persisted completion before proceeding to analysis',async()=>{vi.useFakeTimers();const fetch=vi.fn().mockResolvedValueOnce(response({status:'pending'})).mockResolvedValueOnce(response({status:'running'})).mockResolvedValueOnce(response({status:'completed',id:'r1'}));vi.stubGlobal('fetch',fetch);const result=waitForRun('r1');await vi.advanceTimersByTimeAsync(2000);await expect(result).resolves.toMatchObject({id:'r1',status:'completed'});expect(fetch).toHaveBeenCalledTimes(3);});
  it('shows recorded job failures',async()=>{vi.stubGlobal('fetch',vi.fn().mockResolvedValue(response({status:'failed',error:'Backend stopped'})));await expect(waitForRun('r1')).rejects.toThrow('Backend stopped');});
 });
+
+it('adds submission keys and preserves a caller key for safe replay',async()=>{
+ const fetch=vi.fn().mockResolvedValue(response({status:'pending',run_id:'r1'}));vi.stubGlobal('fetch',fetch);
+ await request('/runs',{method:'POST',body:'{}'});
+ const generated=new Headers(fetch.mock.calls[0][1].headers).get('Idempotency-Key');expect(generated).toMatch(/^[a-f0-9-]{36}$/);
+ await request('/runs',{method:'POST',body:'{}',headers:{'Idempotency-Key':'stable-request-123'}});
+ expect(new Headers(fetch.mock.calls[1][1].headers).get('Idempotency-Key')).toBe('stable-request-123');
+});
+
+it('preserves Headers objects and distinguishes deliberate cancellation',async()=>{
+ const fetch=vi.fn().mockResolvedValue(response({status:'pending'}));vi.stubGlobal('fetch',fetch);
+ await request('/runs',{method:'POST',body:'{}',headers:new Headers({'Idempotency-Key':'headers-instance-key'})});
+ expect(new Headers(fetch.mock.calls[0][1].headers).get('Idempotency-Key')).toBe('headers-instance-key');
+ const controller=new AbortController();controller.abort();fetch.mockRejectedValue(new DOMException('aborted','AbortError'));
+ await expect(request('/runs',{signal:controller.signal})).rejects.toMatchObject({name:'AbortError',message:'Cancelled'});
+});

@@ -5,6 +5,7 @@ import logging
 import threading
 from filelock import FileLock, Timeout
 from driftlab.store.artifacts import write_error
+from driftlab.idempotency import validate_key, request_digest, IdempotencyConflict
 
 from driftlab.adapters.ollama import OllamaAdapter
 from driftlab.adapters.synthetic import SyntheticAdapter
@@ -28,15 +29,32 @@ class JobQueue:
         self.thread = None
         self.lock = FileLock(str(lab.workspace / ".worker.lock"), timeout=0, thread_local=False)
 
-    def enqueue(self, **options):
+    def enqueue(self, *, idempotency_key=None, **options):
+        validate_key(idempotency_key)
+        fingerprint = request_digest(options)
         with FileLock(str(self.lab.workspace / ".enqueue.lock"), timeout=10):
             with get_db(self.lab.sessions) as session:
+                if idempotency_key:
+                    existing = (
+                        session.query(RunJob).filter_by(idempotency_key=idempotency_key).first()
+                    )
+                    if existing:
+                        if existing.request_digest != fingerprint:
+                            raise IdempotencyConflict(
+                                "Idempotency-Key was already used for different run options"
+                            )
+                        return existing.run_id
                 if (
                     session.query(RunJob).filter(RunJob.status.in_(["queued", "running"])).count()
                     >= self.max_pending
                 ):
                     raise QueueFull("The evaluation queue is full; wait for a job to complete")
-            prepared = self.lab.prepare_run(**options, enqueue=True)
+            prepared = self.lab.prepare_run(
+                **options,
+                enqueue=True,
+                idempotency_key=idempotency_key,
+                request_fingerprint=fingerprint,
+            )
         return prepared[0]
 
     def recover(self):

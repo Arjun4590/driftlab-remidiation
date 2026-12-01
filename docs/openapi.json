@@ -3,7 +3,7 @@
   "info": {
     "title": "DriftLab API",
     "description": "Single-workspace behavioral drift evaluation. Server deployments require Bearer authentication or a workspace session.",
-    "version": "0.2.0"
+    "version": "0.2.1"
   },
   "paths": {
     "/livez": {
@@ -233,6 +233,25 @@
       "post": {
         "summary": "Trigger",
         "operationId": "trigger_runs_post",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -419,15 +438,34 @@
       "post": {
         "summary": "Compare",
         "operationId": "compare_compare_post",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CompareRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {

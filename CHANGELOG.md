@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1
+
+- Added persistent idempotency keys for runs/comparisons (required in HTTP server mode), conflict detection and concurrent replay/restart tests. New run/comparison IDs use full UUIDs; schema 3 adds nullable key/digest fields and uniqueness indexes.
+- Batched run-list observation counts, added gzip, corrected request logs for rejected requests, and bounded connect/read timeouts with redirect/incomplete-response rejection.
+- Added frontend render recovery, optional-model discovery degradation and automatic submission keys.
+- Added strict Twine/source-wheel/UI/version/hash checks, clean source commit metadata, and a dedicated non-stale release directory. Publication now promotes successful push-to-main CI artifacts with matching version tags through TestPyPI/PyPI OIDC instead of rebuilding.
+- Pinned action/build references; added Bandit, redacted Git-history secret scanning and a critical image vulnerability gate. Documented all 78 production requirements and remaining operator-owned launch conditions.
+
 ## 0.2.0
 
 Production-oriented single-workspace release. This is not a multi-tenant or high-availability platform.

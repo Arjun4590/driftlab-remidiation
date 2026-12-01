@@ -10,10 +10,11 @@ import subprocess
 import sys
 import tempfile
 import tomllib
+import zipfile
 
 root = Path(__file__).resolve().parents[1]
 version = tomllib.loads((root / "pyproject.toml").read_text())["project"]["version"]
-wheel = root / "dist" / f"driftlab-{version}-py3-none-any.whl"
+wheel = root / "dist" / "release" / f"driftlab-{version}-py3-none-any.whl"
 with tempfile.TemporaryDirectory(prefix="driftlab-wheel-check-") as directory:
     target = Path(directory) / "installed"
     subprocess.run(
@@ -30,6 +31,29 @@ with tempfile.TemporaryDirectory(prefix="driftlab-wheel-check-") as directory:
         ],
         check=True,
     )
+    rebuilt = Path(directory) / "rebuilt"
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pip",
+            "wheel",
+            "--no-deps",
+            "--no-build-isolation",
+            "--wheel-dir",
+            str(rebuilt),
+            str(root / "dist" / "release" / f"driftlab-{version}.tar.gz"),
+        ],
+        cwd=directory,
+        check=True,
+    )
+    with zipfile.ZipFile(wheel) as original, zipfile.ZipFile(rebuilt / wheel.name) as rebuilt_wheel:
+        members = {p for p in original.namelist() if p.startswith("driftlab/")}
+        assert members == {p for p in rebuilt_wheel.namelist() if p.startswith("driftlab/")}
+        assert all(original.read(p) == rebuilt_wheel.read(p) for p in members), (
+            "Source archive rebuilt different package code/assets"
+        )
+    print("PASS: source distribution rebuilds the same Python package and dashboard without Node")
     code = r"""
 from pathlib import Path
 import json

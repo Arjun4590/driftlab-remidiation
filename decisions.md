@@ -1,6 +1,6 @@
 # DriftLab architecture and decisions
 
-Last reviewed: 16 November 2026. This document describes version 0.2.0. Update it alongside changes to architecture, behavior, metrics, storage, dependencies or workflows.
+Last reviewed: 1 December 2026. This document describes version 0.2.1. Update it alongside changes to architecture, behavior, metrics, storage, dependencies or workflows.
 
 ## Purpose and supported scope
 
@@ -93,3 +93,19 @@ Production engineering checks do not validate generalizability, domain safety, s
 ## Repository synchronization
 
 After verified requested changes, commit source and lockfiles and push the current branch to its configured GitHub remote. Never force push, discard work or commit databases, secrets, dependencies, generated builds, environments, weights or raw evaluations. Report push failures accurately. The project instructions are preserved in `AGENTS.md`.
+
+## Production checklist and publishing review — 1 December 2026 (0.2.1)
+
+The supplied 78-point checklist is mapped item by item in `docs/PRODUCTION_REVIEW.md`. We retain the single-host/shared-workspace boundary and explicitly identify unimplemented infrastructure/organizational requirements, rather than claiming HA, tenant isolation, universal RTOs or legal compliance. Repository environment/protection inspection found no configured publishing environments and unprotected main; owner setup is described in `docs/PUBLISHING.md`. No registry upload or security-permission change is part of this review.
+
+Schema 3 adds nullable idempotency key/request-digest columns and unique indexes to jobs and comparisons, preserving previous evidence. Server HTTP run/comparison admission requires a validated key. Queue admission checks replay before capacity/model discovery under the enqueue lock. Committed comparisons replay from stored results; conflicting reuse returns 409. Keys persist with evidence and are separately scoped by operation. Failed/uncommitted work does not become a fake success. The browser generates keys for new run/comparison requests and honors explicit keys/Headers objects on retries; SDK callers can supply keys. There are no automatic generation retries and therefore no retry amplification/jitter requirement in the current runner. New run/comparison IDs use full UUIDs.
+
+Run listing batches observation counts with eager model/dataset loading; a query-count regression test prevents per-run SQL growth. Larger responses support gzip. Rejected requests now emit their actual HTTP status and request ID. Service/version fields are included in JSON logs, but exception diagnostics remain sensitive rather than claiming complete PII redaction. Ollama uses explicit connect/read timeouts, refuses redirects and fails incomplete/malformed nonstream responses. Read timeout is not a total inference wall-clock guarantee. The internal health probe refuses redirects and requires an actual ready response. Private workspace responses request no indexing.
+
+Frontend optional model discovery failures no longer discard successful core workspace refreshes. A render error boundary offers recovery without exposing exception contents. Explicit user cancellation is distinct from a network timeout. Actual evidence remains the only source of displayed metrics.
+
+Release 0.2.1 uses `dist/release/` for exactly one binary pair/metadata/checksum set and refuses stale contents. The backend and action refs are pinned. The builder validates matching wheel/sdist source and metadata, version, MIT license expression, packaged UI references, clean source-commit metadata and private/generated exclusions, then runs Twine strict validation. Distributed README links target the version tag. Local dirty builds can be inspected but cannot pass CI promotion validation.
+
+The publication workflow accepts a successful push-to-main Verify DriftLab run ID, an existing matching version tag and a TestPyPI/PyPI target. It checks the repository/workflow/event/branch and every one of seven successful job gates, downloads that exact SHA-named artifact, validates checksums/source/version/clean state and uploads the same binary pair without rebuilding. OIDC is restricted to the final environment-bound publisher job, with attestations enabled. The default destination is TestPyPI. Owner-configured registry trust, protected environments, branch/tag protection and post-upload installation checks remain prerequisites; source tests cannot establish those external conditions.
+
+CI adds Bandit medium/high findings, redacted full Git-history secret scanning and a critical runtime image vulnerability gate. Core advisories are checked independently of optional embeddings. The container is labeled with source SHA/version. A scanner pass does not prove the absence of all vulnerabilities, secrets or licensing obligations. Container/base-image scanning, owner identity exchange and external TLS/load/backup operations must be reported from their actual observed checks, not inferred from static configuration.

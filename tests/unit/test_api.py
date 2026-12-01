@@ -58,3 +58,24 @@ def test_infrastructure_is_not_an_api_parameter(api):
     assert client.post("/api/runs", json={"background": False}).status_code == 422
     assert client.get("/api/runs/missing").status_code == 404
     assert client.get("/api/runs?limit=1001").status_code == 422
+
+
+def test_health_probe_does_not_forward_credentials_through_redirects(monkeypatch):
+    from unittest.mock import Mock
+    import pytest
+    from driftlab import healthcheck
+    from driftlab.config.settings import Settings
+
+    monkeypatch.setattr(
+        healthcheck.Settings, "from_env", lambda: Settings(api_key="probe-test-only-key")
+    )
+    response = Mock(status_code=302)
+    request = Mock(return_value=response)
+    monkeypatch.setattr(healthcheck.requests, "get", request)
+    with pytest.raises(SystemExit):
+        healthcheck.main()
+    assert request.call_args.kwargs["allow_redirects"] is False
+    assert request.call_args.kwargs["timeout"] == (2, 4)
+    response.status_code = 200
+    response.json.return_value = {"status": "ready"}
+    healthcheck.main()

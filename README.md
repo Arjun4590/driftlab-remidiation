@@ -11,11 +11,11 @@ DriftLab is a Python package, command-line tool, and web dashboard for repeatabl
 - Run repeated evaluations through local Ollama models or a Python adapter.
 - Score reference answers, numeric answers, structured JSON, text similarity, and optional semantic similarity.
 - Compare prompt-level effects with bootstrap confidence intervals, permutation tests, Holm correction, and configurable risk margins.
-- Queue jobs durably, resume interrupted generations, cancel work, and retain partial failure evidence.
+- Queue jobs durably, resume interrupted generations, cancel work, and retain partial failure evidence. Persistent submission keys prevent duplicate jobs/comparisons after a retry.
 - Inspect live API-backed metrics, individual outputs, model identities, token-limit warnings, and downloadable reports in the dashboard.
 - Operate one authenticated workspace with secure browser sessions, bearer-token API access, explicit resource limits, health probes, and consistent backups.
 
-The supported deployment is **one trusted team, one workspace, one host, one server process and one worker**, using local SQLite and local disk. Version 0.2.0 does not provide tenant isolation, per-user permissions, distributed workers, or a high-availability service. Read the [deployment boundaries](docs/DEPLOYMENT.md) before exposing it to a network.
+The supported deployment is **one trusted team, one workspace, one host, one server process and one worker**, using local SQLite and local disk. Version 0.2.1 does not provide tenant isolation, per-user permissions, distributed workers, or a high-availability service. Read the [deployment boundaries](docs/DEPLOYMENT.md) before exposing it to a network.
 
 ## Getting started
 
@@ -41,11 +41,11 @@ For frontend development, run `npm run dev --prefix frontend` alongside the API 
 ```bash
 python scripts/build_release.py
 python scripts/verify_release.py
-pip install dist/driftlab-0.2.0-py3-none-any.whl
+pip install dist/release/driftlab-0.2.1-py3-none-any.whl
 driftlab serve
 ```
 
-The wheel includes the compiled dashboard and runs without a checkout or Node. The source archive includes development and deployment files. SHA-256 checksums are generated in `dist/SHA256SUMS`. The package has **not been published to PyPI**; use a locally built wheel or source checkout. Public publication requires ownership of the distribution name and a configured release publisher.
+The wheel includes the compiled dashboard and runs without a checkout or Node. The source archive includes development and deployment files. SHA-256 checksums are generated in `dist/release/SHA256SUMS`. The package has **not been published to PyPI**; use a locally built wheel or source checkout. Public publication requires ownership of the distribution name and a configured release publisher. See the [publishing runbook](docs/PUBLISHING.md) and [78-point production review](docs/PRODUCTION_REVIEW.md).
 
 ## Python API
 
@@ -132,3 +132,5 @@ The bundled 32-prompt suite is an original functional smoke test. The historical
 - [Submission and review guide](docs/SUBMISSION.md)
 - [Security reporting](SECURITY.md)
 - [License](LICENSE) — MIT; dependencies, datasets, and model weights retain their own licenses.
+
+Version 0.2.1 requires an `Idempotency-Key` header for run/comparison submissions in server mode. Reuse the same key and body when retrying one operation; use a new key for a new experiment. Conflicting reuse returns 409. The dashboard supplies keys automatically. No inference retry or successful fallback is performed.

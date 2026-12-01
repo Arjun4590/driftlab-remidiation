@@ -212,6 +212,8 @@ class Comparison(Base):
     baseline_run_id = Column(String, ForeignKey("runs.id"), nullable=False)
     candidate_run_id = Column(String, ForeignKey("runs.id"), nullable=False)
     result = Column(JSON, nullable=False)
+    idempotency_key = Column(String, nullable=True, unique=True)
+    request_digest = Column(String, nullable=True)
     created_at = Column(DateTime, default=utcnow, nullable=False)
 
 
@@ -221,6 +223,8 @@ class RunJob(Base):
     __tablename__ = "run_jobs"
     run_id = Column(String, ForeignKey("runs.id"), primary_key=True)
     payload = Column(JSON, nullable=False)
+    idempotency_key = Column(String, nullable=True, unique=True)
+    request_digest = Column(String, nullable=True)
     status = Column(String, nullable=False, default="queued", index=True)
     cancel_requested = Column(Integer, nullable=False, default=0)
     attempts = Column(Integer, nullable=False, default=0)

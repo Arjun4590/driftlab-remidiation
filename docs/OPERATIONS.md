@@ -10,6 +10,8 @@ Monitor readiness, failed/cancelled jobs, queue depth, disk free space, CPU/memo
 
 ## Jobs and recovery
 
+Server-mode run and comparison POSTs require an `Idempotency-Key` (8–128 permitted identifier characters). Reuse it with the same body after a timeout; the committed job/comparison is returned. Different options with that key return 409. Keys persist with evidence and are scoped separately to runs/comparisons; no automatic expiry or secret-key interpretation is implied.
+
 POST `/api/runs` returns **202 Accepted** and a `run_id`. Poll `/api/runs/{id}` for pending/running/completed/failed/cancelled. Pending jobs survive restart. The worker recovers interrupted running jobs, verifies model identity, reads completed raw generations and resumes missing work using the recorded seeds. It never regenerates a cached completed generation. An incomplete trailing JSONL write is quarantined; complete malformed records fail closed. Scored evidence is ingested with uniqueness constraints.
 
 Keep model weights and backend versions stable during a run. Model identity changes, missing weights, backend/scoring errors, or corrupt evidence fail visibly. A failure does not silently retry or create a successful job ID. Start a new run after resolving its cause; preserve the failed run for inspection. Cancellation and orderly shutdown retain completed raw work. Shutdown checks occur between generations; allow at least the configured timeout plus storage time. Abrupt termination recovery is covered by tests but storage hardware can still fail.

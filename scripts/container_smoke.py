@@ -3,6 +3,7 @@
 import json
 import os
 import time
+import uuid
 import urllib.request
 
 base = os.environ.get("DRIFTLAB_TEST_URL", "http://127.0.0.1:8000")
@@ -13,7 +14,11 @@ def call(path, body=None):
     request = urllib.request.Request(
         base + "/api" + path,
         data=json.dumps(body).encode() if body is not None else None,
-        headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"},
+        headers={
+            "Authorization": "Bearer " + key,
+            "Content-Type": "application/json",
+            "Idempotency-Key": str(uuid.uuid4()),
+        },
     )
     with urllib.request.urlopen(request, timeout=30) as response:
         return json.load(response)

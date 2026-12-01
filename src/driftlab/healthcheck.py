@@ -1,19 +1,20 @@
-"""Authenticated readiness probe for a local server process."""
+"""Authenticated readiness probe for a local server process; never follow redirects."""
 
-import urllib.request
+import requests
 from driftlab.config.settings import Settings
 
 
 def main():
     settings = Settings.from_env()
     key = settings.api_key.get_secret_value() if settings.api_key else ""
-    request = urllib.request.Request(
+    response = requests.get(
         "http://127.0.0.1:8000/api/readyz",
         headers={"Authorization": "Bearer " + key},
+        timeout=(2, 4),
+        allow_redirects=False,
     )
-    with urllib.request.urlopen(request, timeout=4) as response:
-        if response.status != 200:
-            raise SystemExit(1)
+    if response.status_code != 200 or response.json().get("status") != "ready":
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
