@@ -133,3 +133,12 @@ The owner configured the pending PyPI publisher for VIVEKBSUTAR/driftlab, publis
 A fresh isolated Python 3.14 environment installed driftlab==0.2.1 and dependencies directly from public PyPI without a cache, checkout or editable install. pip check and driftlab version passed. The installed SDK recorded 320 synthetic generations and persisted a regression comparison; a temporary localhost process verified API readiness, worker/database state, bundled dashboard HTML and its JavaScript asset. That verification process was stopped afterward. This is an installation/integration smoke check, not a new real-model study, TLS/load test or assertion that all future dependency resolutions are safe.
 
 Repository installation instructions now use pip install driftlab. Existing published 0.2.1 files remain immutable; documentation updates on main are for repository users and a future distribution. Any subsequent changed distribution requires a new version and fresh verified/tagged release rather than overwriting 0.2.1.
+
+
+## Dependency branch maintenance — 11 December 2026
+
+The owner authorized cleanup of the 17 existing Dependabot proposals (PRs #1–#17) and their branches. They target main and contain dependency manifests, lockfiles, workflow references or Docker image updates; none is a manually developed feature branch. Close these proposals without merging, then delete only their matching Dependabot refs. Closed PRs retain their review history and head commit IDs. No release tags, application code or installed dependency versions are changed.
+
+Dependabot now checks all four ecosystems monthly, groups all routine updates per ecosystem and caps routine open PRs at one per ecosystem (up to four total). Major upgrades remain reviewable proposals within those groups; no auto-merge or ignore rule is introduced. Separate wildcard security groups are prepared without imposing the routine cadence/limit on security updates. GitHub currently reports security alerts disabled for this repository; this cleanup does not enable them or claim vulnerability coverage. The existing CI advisory checks remain in place.
+
+Enable GitHub automatic deletion of merged PR branches. Closed unmerged branches still require explicit cleanup, as performed for the old backlog. The configuration must be committed on the default branch to take effect; only this maintenance configuration and decision log change on main. Future grouped PRs may appear after Dependabot processes the new configuration.
