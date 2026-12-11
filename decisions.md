@@ -143,3 +143,11 @@ Resumed runs reuse durable scores and derive SQLite projections from the same va
 Comparisons reject mixed synthetic and real evidence. The bounded interval over independent prompt clusters guards equivalence and low-impact recommendations against degenerate bootstrap intervals. The comparison records permutation resolution, generation-setting differences and legacy seed limitations. The original synchronous interface remains available; the dashboard submits durable comparison jobs and polls their status. Retry keys are retained for ambiguous browser submissions.
 
 Before deployment, exercise a restore with the original workspace unavailable and test upgrade and rollback against a representative workspace. The bounded equivalence rule assumes independent prompt clusters and is deliberately conservative.
+
+## Dependency branch maintenance — 11 December 2026
+
+The owner authorized cleanup of the 17 existing Dependabot proposals (PRs #1–#17) and their branches. They target main and contain dependency manifests, lockfiles, workflow references or Docker image updates; none is a manually developed feature branch. Close these proposals without merging, then delete only their matching Dependabot refs. Closed PRs retain their review history and head commit IDs. No release tags, application code or installed dependency versions are changed.
+
+Dependabot now checks all four ecosystems monthly, groups all routine updates per ecosystem and caps routine open PRs at one per ecosystem (up to four total). Major upgrades remain reviewable proposals within those groups; no auto-merge or ignore rule is introduced. Separate wildcard security groups are prepared without imposing the routine cadence/limit on security updates. GitHub currently reports security alerts disabled for this repository; this cleanup does not enable them or claim vulnerability coverage. The existing CI advisory checks remain in place.
+
+Enable GitHub automatic deletion of merged PR branches. Closed unmerged branches still require explicit cleanup, as performed for the old backlog. The configuration must be committed on the default branch to take effect; only this maintenance configuration and decision log change on main. Future grouped PRs may appear after Dependabot processes the new configuration.

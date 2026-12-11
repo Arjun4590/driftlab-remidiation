@@ -1,5 +1,11 @@
 # DriftLab
 
+This repository contains the DriftLab source with fixes for backup portability,
+run recovery, statistical verdicts, and dashboard submissions. To use these
+changes, follow the source installation instructions below and clone
+`https://github.com/Arjun4590/driftlab-remidiation.git`.
+The published PyPI 0.2.1 package is the earlier upstream release.
+
 **Measure whether an LLM update changes the behavior your application depends on.**
 
 DriftLab is a Python package, command-line tool, and web dashboard for repeatable, risk-aware LLM evaluation. It compares baseline and candidate outputs on the same tasks, separates sampling variability from behavioral change, and preserves the evidence behind each recommendation.
@@ -32,8 +38,8 @@ driftlab serve
 For source development, also install Node **22.22.2+, 24.15+, or 26.x** and npm:
 
 ```bash
-git clone https://github.com/VIVEKBSUTAR/driftlab.git
-cd driftlab
+git clone https://github.com/Arjun4590/driftlab-remidiation.git
+cd driftlab-remidiation
 python3 -m venv venv
 source venv/bin/activate
 pip install -e '.[dev]'
