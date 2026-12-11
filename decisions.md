@@ -133,3 +133,13 @@ The owner configured the pending PyPI publisher for VIVEKBSUTAR/driftlab, publis
 A fresh isolated Python 3.14 environment installed driftlab==0.2.1 and dependencies directly from public PyPI without a cache, checkout or editable install. pip check and driftlab version passed. The installed SDK recorded 320 synthetic generations and persisted a regression comparison; a temporary localhost process verified API readiness, worker/database state, bundled dashboard HTML and its JavaScript asset. That verification process was stopped afterward. This is an installation/integration smoke check, not a new real-model study, TLS/load test or assertion that all future dependency resolutions are safe.
 
 Repository installation instructions now use pip install driftlab. Existing published 0.2.1 files remain immutable; documentation updates on main are for repository users and a future distribution. Any subsequent changed distribution requires a new version and fresh verified/tagged release rather than overwriting 0.2.1.
+
+## Remediation branch
+
+Workspace archives checkpoint the snapshot before packaging, resolve run evidence from database references (including local custom paths), and verify those references after extraction. Execution keeps workspace-relative artifact paths. Backup and submission share the admission lock.
+
+Resumed runs reuse durable scores and derive SQLite projections from the same values. New synthetic runs use the full prompt context, and version-three seeds use stable task identity and separate baseline/candidate streams. Compatible historical queued runs retain their original seed scheme. A partially scored embedding run stops if the scoring model cannot be established.
+
+Comparisons reject mixed synthetic and real evidence. The bounded interval over independent prompt clusters guards equivalence and low-impact recommendations against degenerate bootstrap intervals. The comparison records permutation resolution, generation-setting differences and legacy seed limitations. The original synchronous interface remains available; the dashboard submits durable comparison jobs and polls their status. Retry keys are retained for ambiguous browser submissions.
+
+Before deployment, exercise a restore with the original workspace unavailable and test upgrade and rollback against a representative workspace. The bounded equivalence rule assumes independent prompt clusters and is deliberately conservative.
