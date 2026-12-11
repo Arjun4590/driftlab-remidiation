@@ -161,3 +161,5 @@ The Python dependency audit reported advisories against the old filelock pin. Ra
 The console groups the main navigation into Overview, Runs, Comparisons and Datasets. New run is an action within the run workflow. The default run form shows the model, role, dataset and run summary. Custom prompts, scoring options and sampling settings expand in place. Comparisons prioritize the verdict and findings while keeping older runs, history, charts and export controls available on demand.
 
 The theme control lives in the workspace header and applies colors at the document root. The selected mode is stored locally in the browser and inherited by benchmark forms, run dialogs, charts, and access screens. The overview retains workspace metrics and keeps the synthetic walkthrough available after the first comparison.
+
+Dashboard typography uses bundled Inter Variable, a larger relative text scale, and stronger heading and control weights. Technical values keep their monospaced styling. Narrow panels and dialogs let labels wrap at the larger sizes.
