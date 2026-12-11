@@ -151,3 +151,7 @@ The owner authorized cleanup of the 17 existing Dependabot proposals (PRs #1–#
 Dependabot now checks all four ecosystems monthly, groups all routine updates per ecosystem and caps routine open PRs at one per ecosystem (up to four total). Major upgrades remain reviewable proposals within those groups; no auto-merge or ignore rule is introduced. Separate wildcard security groups are prepared without imposing the routine cadence/limit on security updates. GitHub currently reports security alerts disabled for this repository; this cleanup does not enable them or claim vulnerability coverage. The existing CI advisory checks remain in place.
 
 Enable GitHub automatic deletion of merged PR branches. Closed unmerged branches still require explicit cleanup, as performed for the old backlog. The configuration must be committed on the default branch to take effect; only this maintenance configuration and decision log change on main. Future grouped PRs may appear after Dependabot processes the new configuration.
+
+## Remediation repository CI follow-up
+
+The Python dependency audit reported advisories against the old filelock pin. Raise the supported floor to 4.3.3 and regenerate the uv and hashed deployment locks together with the CI version of uv. Keep the audit and lock consistency checks enabled. Verify main pushes and pull requests so each Dependabot PR has a single verification event.
