@@ -2,6 +2,7 @@ import { BenchmarkMetrics } from './components/dashboard/Overview';
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Activity, ArrowDownToLine, ArrowRight, BookOpen, Check, ChevronDown, ChevronRight, CircleHelp, Database, FlaskConical, GitCompareArrows, Layers, LoaderCircle, Play, Plus, RefreshCw, Search, ShieldCheck, Terminal, Upload, X } from 'lucide-react';
+import { ThemeToggle } from './ThemeToggle';
 import { useWorkspaceAccess } from './AccessGate';
 import { request, reportUrl, waitForRun, submitOperation, submitComparison } from './services/api';
 export type TabId = 'overview' | 'compare' | 'runs' | 'studio';
@@ -78,6 +79,9 @@ export function App() {
         setDemoBusy(false);
     } };
     const latest = comparisons[0];
+    const walkthrough = <button className="btn secondary" disabled={demoBusy || !online} onClick={() => void demo()}>
+        {demoBusy ? <LoaderCircle size={15} className="spin"/> : <Play size={15}/>}Run a synthetic walkthrough
+    </button>;
     const activePage = page === 'studio' ? 'runs' : page;
     const newRun = () => { setStudioDataset('functional'); setPage('studio'); };
     return <div className="workbench console">
@@ -108,6 +112,7 @@ export function App() {
                 <div>{page === 'studio' ? <><button className="text-btn" onClick={() => setPage('runs')}>Runs</button><ChevronRight size={14}/>New run</> : names[page]}</div>
                 <div>
                     <span className={`connection ${online === false ? 'offline' : ''}`}><i />{online === null ? 'Connecting' : online ? 'Connected' : 'API unavailable'}</span>
+                    <ThemeToggle/>
                     <button className="icon-btn" onClick={() => void refresh()} aria-label="Refresh workspace"><RefreshCw size={15}/></button>
                     {access.required && <button className="text-btn" onClick={() => void access.logout()}>Sign out</button>}
                 </div>
@@ -120,6 +125,7 @@ export function App() {
                         <div><span>Runs</span><strong>{summary?.runs ?? (loading ? '—' : runs.length)}</strong></div>
                         <div><span>Comparisons</span><strong>{summary?.comparisons ?? (loading ? '—' : comparisons.length)}</strong></div>
                         <div><span>Observations</span><strong>{summary?.observations ?? '—'}</strong></div>
+                        <div><span>Model snapshots</span><strong>{summary?.models ?? '—'}</strong></div>
                     </div>
                     <div className="console-overview">
                         <section className="panel">
@@ -134,11 +140,12 @@ export function App() {
                                 <button className="text-btn" onClick={() => { setSelected(latest); setPage('compare'); }}>Open comparison <ArrowRight size={14}/></button>
                             </> : <>
                                 <p>See how a baseline and candidate run become a comparison using synthetic responses.</p>
-                                <button className="btn secondary" disabled={demoBusy || !online} onClick={() => void demo()}>{demoBusy ? <LoaderCircle size={15} className="spin"/> : <Play size={15}/>}Run a synthetic walkthrough</button>
+                                {walkthrough}
                             </>}
                         </section>
                     </div>
-                    {runs.length > 0 && <details className="console-disclosure panel"><summary>Workspace metrics</summary><div className="console-disclosure-body"><BenchmarkMetrics key={runs.map(r => `${r.id}:${r.status}:${r.observations_count}`).join(',')}/></div></details>}
+                    {latest && <details className="console-disclosure panel"><summary>Try DriftLab</summary><div className="console-disclosure-body">{walkthrough}</div></details>}
+                    <details className="console-disclosure panel"><summary>Workspace metrics</summary><div className="console-disclosure-body"><BenchmarkMetrics key={runs.map(r => `${r.id}:${r.status}:${r.observations_count}`).join(',')}/></div></details>
                 </>}
  {page === 'studio' && <Studio initialDataset={studioDataset} catalog={catalog} models={models} online={online === true} created={async (id) => { await refresh(); setPage('runs'); await openRun(id); }}/>}
  {page === 'runs' && <Runs revision={runs.map(r => r.id + r.status).join()} open={openRun} create={newRun}/>}
@@ -152,7 +159,7 @@ function Forest({ verdicts }: {
     verdicts: Verdict[];
 }) {
     const extent = Math.max(.1, ...verdicts.flatMap(v => [Math.abs(v.ci_low), Math.abs(v.ci_high), Math.abs(v.estimate), v.margin, v.noise_floor])) * 1.2, x = (v: number) => 280 + (v / extent) * 190, height = 70 + verdicts.length * 65;
-    return <div className="forest"><svg viewBox={`0 0 520 ${height}`} role="img" aria-label="Candidate minus baseline effects and confidence intervals. Shading shows practical margins."><text x="84" y="18" className="chart-label">CANDIDATE − BASELINE</text>{[-extent, -extent / 2, 0, extent / 2, extent].map(v => <g key={v}><line x1={x(v)} y1="34" x2={x(v)} y2={height - 28} stroke={v === 0 ? '#717a8b' : '#252b37'} strokeDasharray={v === 0 ? '3 4' : '0'}/><text x={x(v)} y={height - 8} textAnchor="middle" className="chart-tick">{v.toFixed(2)}</text></g>)}{verdicts.map((v, i) => { const y = 55 + i * 65, color = v.status === 'high_risk_regression' ? '#f1808b' : v.status === 'no_meaningful_drift' ? '#8fc6ad' : '#c0b0f5'; return <g key={`${v.category}${v.metric_id}`}><text x="3" y={y - 8} className="chart-category">{human(v.category)}</text><text x="3" y={y + 8} className="chart-tick">{human(v.metric_id)}</text><rect x={x(-v.margin)} y={y + 16} width={x(v.margin) - x(-v.margin)} height="14" fill="#81bc9f" opacity=".09"/><rect x={x(-v.noise_floor)} y={y + 18} width={x(v.noise_floor) - x(-v.noise_floor)} height="10" fill="#a3aab7" opacity=".18"/><line x1={x(v.ci_low)} x2={x(v.ci_high)} y1={y + 23} y2={y + 23} stroke={color} strokeWidth="2"/><line x1={x(v.ci_low)} x2={x(v.ci_low)} y1={y + 18} y2={y + 28} stroke={color}/><line x1={x(v.ci_high)} x2={x(v.ci_high)} y1={y + 18} y2={y + 28} stroke={color}/><circle cx={x(v.estimate)} cy={y + 23} r="4" fill={color}/><text x="515" y={y + 8} textAnchor="end" fill={color} fontSize="11" fontFamily="monospace">{v.estimate > 0 ? '+' : ''}{num(v.estimate)}</text></g>; })}</svg><div className="chart-legend"><span><i className="legend-line"/>Interval at risk-tier confidence level</span><span><i className="legend-band"/>Practical margin</span><span><i className="legend-noise"/>Baseline noise floor</span></div></div>;
+    return <div className="forest"><svg viewBox={`0 0 520 ${height}`} role="img" aria-label="Candidate minus baseline effects and confidence intervals. Shading shows practical margins."><text x="84" y="18" className="chart-label">CANDIDATE − BASELINE</text>{[-extent, -extent / 2, 0, extent / 2, extent].map(v => <g key={v}><line x1={x(v)} y1="34" x2={x(v)} y2={height - 28} stroke={v === 0 ? 'var(--chart-axis, #717a8b)' : 'var(--chart-grid, #252b37)'} strokeDasharray={v === 0 ? '3 4' : '0'}/><text x={x(v)} y={height - 8} textAnchor="middle" className="chart-tick">{v.toFixed(2)}</text></g>)}{verdicts.map((v, i) => { const y = 55 + i * 65, color = v.status === 'high_risk_regression' ? 'var(--chart-error, #f1808b)' : v.status === 'no_meaningful_drift' ? 'var(--chart-success, #8fc6ad)' : 'var(--chart-accent, #c0b0f5)'; return <g key={`${v.category}${v.metric_id}`}><text x="3" y={y - 8} className="chart-category">{human(v.category)}</text><text x="3" y={y + 8} className="chart-tick">{human(v.metric_id)}</text><rect x={x(-v.margin)} y={y + 16} width={x(v.margin) - x(-v.margin)} height="14" fill="#81bc9f" opacity=".09"/><rect x={x(-v.noise_floor)} y={y + 18} width={x(v.noise_floor) - x(-v.noise_floor)} height="10" fill="#a3aab7" opacity=".18"/><line x1={x(v.ci_low)} x2={x(v.ci_high)} y1={y + 23} y2={y + 23} stroke={color} strokeWidth="2"/><line x1={x(v.ci_low)} x2={x(v.ci_low)} y1={y + 18} y2={y + 28} stroke={color}/><line x1={x(v.ci_high)} x2={x(v.ci_high)} y1={y + 18} y2={y + 28} stroke={color}/><circle cx={x(v.estimate)} cy={y + 23} r="4" fill={color}/><text x="515" y={y + 8} textAnchor="end" fill={color} fontSize="11" fontFamily="monospace">{v.estimate > 0 ? '+' : ''}{num(v.estimate)}</text></g>; })}</svg><div className="chart-legend"><span><i className="legend-line"/>Interval at risk-tier confidence level</span><span><i className="legend-band"/>Practical margin</span><span><i className="legend-noise"/>Baseline noise floor</span></div></div>;
 }
 function RunTable({ runs, open }: {
     runs: Run[];

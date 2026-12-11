@@ -1971,7 +1971,7 @@ progress {
 }
 .workspace-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .workspace-stats > div {
   display: grid;
@@ -2079,4 +2079,10 @@ progress {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+@media (max-width: 540px) {
+  .workspace-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .workspace-stats > div:nth-child(3) { border-left: 0; }
+  .workspace-stats > div:nth-child(n+3) { border-top: 1px solid var(--border); }
 }
