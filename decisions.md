@@ -155,3 +155,7 @@ Enable GitHub automatic deletion of merged PR branches. Closed unmerged branches
 ## Remediation repository CI follow-up
 
 The Python dependency audit reported advisories against the old filelock pin. Raise the supported floor to 4.3.3 and regenerate the uv and hashed deployment locks together with the CI version of uv. Keep the audit and lock consistency checks enabled. Verify main pushes and pull requests so each Dependabot PR has a single verification event.
+
+## Dashboard navigation and disclosure
+
+The console groups the main navigation into Overview, Runs, Comparisons and Datasets. New run is an action within the run workflow. The default run form shows the model, role, dataset and run summary. Custom prompts, scoring options and sampling settings expand in place. Comparisons prioritize the verdict and findings while keeping older runs, history, charts and export controls available on demand.

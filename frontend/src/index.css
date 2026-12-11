@@ -1949,3 +1949,134 @@ progress {
 .access-gate .btn {margin:24px 0 16px;}
 .access-gate small {display:block;line-height:1.8;}
 .badge-cancelled {color:#aab3c3;background:#232934;border-color:#414a5a;}
+
+/* Workspace navigation and progressive disclosure */
+.console .sidebar {
+  padding-top: 22px;
+}
+.console .brand {
+  margin-bottom: 22px;
+  font-size: 23px;
+}
+.console .nav-item {
+  font-size: 13px;
+}
+.console .main-shell main {
+  max-width: 1520px;
+  padding-bottom: 32px;
+}
+.console .section-heading h1 {
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 600;
+}
+.workspace-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.workspace-stats > div {
+  display: grid;
+  gap: 3px;
+  padding: 16px 22px;
+}
+.workspace-stats > div + div {
+  border-left: 1px solid var(--border);
+}
+.workspace-stats span,
+.console-panel-copy,
+.console-next p {
+  color: var(--muted);
+}
+.workspace-stats strong {
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.console-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(230px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.console-overview .panel-heading {
+  min-height: 56px;
+}
+.console-panel-copy,
+.console-next {
+  padding: 20px 22px;
+}
+.console-next {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+.console-disclosure > summary {
+  cursor: pointer;
+  color: #e6e8ed;
+  font-weight: 550;
+  padding: 12px 0;
+}
+.console-disclosure.panel > summary,
+.dialog-downloads > summary {
+  padding: 14px 20px;
+}
+.console-disclosure > summary:hover {
+  color: var(--accent);
+}
+.console-disclosure:not(.panel) + .console-disclosure {
+  border-top: 1px solid var(--border);
+}
+.console-disclosure-body {
+  min-width: 0;
+  padding-bottom: 12px;
+}
+.console-disclosure.panel > .console-disclosure-body,
+.console-disclosure.panel > .history-list {
+  padding-right: 20px;
+  padding-left: 20px;
+}
+.console-disclosure .benchmark-metrics,
+.console-disclosure .compare-controls {
+  margin-bottom: 0;
+}
+.console-form-title {
+  margin-bottom: 16px;
+}
+.dialog-downloads {
+  border-top: 1px solid var(--border);
+}
+@media (max-width: 1050px) {
+  .console-overview {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+@media (max-width: 800px) {
+  .console .sidebar {
+    padding-top: 10px;
+  }
+  .console .brand {
+    margin-bottom: 0;
+  }
+  .console .sidebar nav {
+    margin-top: 6px;
+  }
+  .console .console-help {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .console .nav-item {
+    font-size: 11px;
+  }
+  .workspace-stats > div {
+    padding: 12px;
+  }
+  .workspace-stats span {
+    font-size: 11px;
+  }
+}
+.console-result-labels {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
